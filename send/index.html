@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Send a playlist to your TV — NiPa Player</title>
+  <meta name="robots" content="noindex, follow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0f0f1a">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+  <!-- Nothing from other sites here, fonts included: what is typed on this
+       page is someone's account. See the /send/ headers in firebase.json. -->
+  <link rel="stylesheet" href="/send/send.css">
+  <script src="/send/strings.js" defer></script>
+  <script src="/send/send.js" defer></script>
+</head>
+
+<body>
+  <!-- What each part says comes from strings.js, by its data-text. -->
+  <header>
+    <img src="/assets/icon-128.png" alt="" width="28" height="28">
+    <span>NiPa Player</span>
+  </header>
+
+  <main>
+    <noscript>This page needs JavaScript to encrypt your playlist before it leaves your phone.</noscript>
+
+    <div id="loading" class="page" hidden>
+      <div class="spinner"></div>
+    </div>
+
+    <!-- Came by typing the address, not by scanning. -->
+    <form id="code" class="page" hidden novalidate>
+      <h1 data-text="title"></h1>
+      <div class="field">
+        <label for="code-input" data-text="enterCode"></label>
+        <input id="code-input" class="code" type="text" dir="ltr" placeholder="BCDF-GHJK" maxlength="16"
+          autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next"
+          aria-describedby="code-problem">
+        <p id="code-problem" class="problem" role="alert"></p>
+      </div>
+      <div class="bottom">
+        <button type="submit" data-text="next"></button>
+      </div>
+    </form>
+
+    <form id="playlist" class="page" hidden novalidate>
+      <h1 data-text="title"></h1>
+      <div class="tv">
+        <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 5h18v12H3zM8 21h8" />
+        </svg>
+        <div>
+          <strong id="tv-name"></strong>
+          <span id="tv-code"></span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="address" data-text="address"></label>
+        <input id="address" type="url" dir="ltr" placeholder="server.com:8080" maxlength="2048" autocomplete="off"
+          autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="next"
+          aria-describedby="address-note address-problem">
+        <p id="address-note" class="note" aria-live="polite"></p>
+        <p id="address-problem" class="problem" role="alert"></p>
+      </div>
+      <div id="account">
+        <div class="field">
+          <label for="username" data-text="username"></label>
+          <input id="username" type="text" dir="ltr" maxlength="256" autocomplete="off" autocapitalize="none"
+            autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="username-problem">
+          <p id="username-problem" class="problem" role="alert"></p>
+        </div>
+        <!-- In sight: it is copied from somewhere, letter by letter. -->
+        <div class="field">
+          <label for="password" data-text="password"></label>
+          <input id="password" type="text" dir="ltr" maxlength="256" autocomplete="off" autocapitalize="none"
+            autocorrect="off" spellcheck="false" enterkeyhint="send" aria-describedby="password-problem">
+          <p id="password-problem" class="problem" role="alert"></p>
+        </div>
+      </div>
+
+      <div class="bottom">
+        <p id="send-problem" class="problem" role="alert"></p>
+        <button id="send" type="submit" data-text="send"></button>
+        <p class="private">
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4" />
+          </svg>
+          <span data-text="private"></span>
+        </p>
+      </div>
+    </form>
+
+    <div id="end" class="page" hidden>
+      <div class="ending" role="status">
+        <svg width="72" height="72" viewBox="0 0 24 24" aria-hidden="true">
+          <path id="end-icon" d="" />
+        </svg>
+        <h1 id="end-title"></h1>
+        <p id="end-body"></p>
+      </div>
+      <button id="end-action" type="button" hidden></button>
+    </div>
+  </main>
+</body>
+
+</html>

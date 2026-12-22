@@ -1,0 +1,243 @@
+/* Only for /send/: this page takes no part in the site's stylesheet, which
+   comes with fonts from another server. */
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: #0f0f1a;
+  color: #fff;
+  font-family: system-ui, -apple-system, Roboto, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 18px 20px 6px;
+  font-weight: 700;
+}
+
+header img {
+  border-radius: 7px;
+}
+
+main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 14px 20px max(20px, env(safe-area-inset-bottom));
+}
+
+.page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 27px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+p {
+  margin: 0;
+}
+
+svg {
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tv {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #1a1a2e;
+}
+
+.tv svg {
+  color: #67e8f9;
+}
+
+.tv strong,
+.tv span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.tv span {
+  font-size: 14px;
+  color: #b4b4c4;
+}
+
+#account {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+label {
+  font-size: 14px;
+  color: #c4c4d4;
+}
+
+/* 16px or more: below it, iPhones zoom in on the field. */
+input {
+  width: 100%;
+  height: 50px;
+  padding: 0 16px;
+  border: 1px solid #3a3a5c;
+  border-radius: 13px;
+  background: #1a1a2e;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+}
+
+input::placeholder {
+  color: #7c7c94;
+}
+
+input.code {
+  height: 60px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+input[aria-invalid='true'] {
+  border-color: #f87171;
+}
+
+.note {
+  font-size: 14px;
+  color: #67e8f9;
+}
+
+.problem {
+  font-size: 14px;
+  color: #fca5a5;
+}
+
+.note:empty,
+.problem:empty {
+  display: none;
+}
+
+.bottom {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+button {
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 15px;
+  background: #6366f1;
+  color: #fff;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:disabled {
+  background: #33335a;
+  color: #c4c4d4;
+  cursor: default;
+}
+
+input:focus-visible,
+button:focus-visible {
+  outline: 3px solid #818cf8;
+  outline-offset: 2px;
+}
+
+.private {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #b4b4c4;
+}
+
+.ending {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 48px 0 18px;
+  text-align: center;
+  color: #b4b4c4;
+}
+
+.ending h1 {
+  font-size: 24px;
+  color: #fff;
+}
+
+.ending.good svg {
+  color: #86efac;
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  margin: 30vh auto 0;
+  border: 4px solid #3a3a5c;
+  border-top-color: #818cf8;
+  border-radius: 50%;
+  animation: turn 0.9s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 4s;
+  }
+}

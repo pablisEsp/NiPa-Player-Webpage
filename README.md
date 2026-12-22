@@ -25,7 +25,9 @@ uploaded, the response headers and the URL behaviour are all defined in [`fireba
 ├── demo.m3u            Demo playlist for app-store review and screenshots (points into /demo)
 ├── es/                 Spanish versions of the pages above (same file names)
 ├── get/                "Download the app" interstitial for shared links (noindex)
-├── tv/                 TV pairing landing: /tv?code=XXXXXXXX (universal / app link)
+├── tv/                 TV pairing landing: /tv?code=XXXXXXXX (universal / app link). Without a
+│                       code it goes on to /send/: it is the short address a TV shows to type
+├── send/               Sends a playlist to a TV from a phone without the app: /send#CODE… (see below)
 ├── demo/               Media referenced by demo.m3u (posters + short CC-BY Blender clips, ~44 MB)
 ├── assets/
 │   ├── css/styles.css  The single stylesheet, shared by every page
@@ -53,7 +55,8 @@ store listing; nothing in this repo will fail loudly.
 | `/privacy-policy.html`, `/terms.html`, `/faq.html` | `AppConstants` in the app; App Store Connect + Play Console listings |
 | `/delete-account.html` | Play Console "data deletion" URL |
 | `/signed-in.html`, `/sign-in-cancelled.html` (+ `/es/…`) | `GoogleDesktopAuth` in the app (Windows sign-in redirect). Never append a code or token to these URLs. |
-| `/tv`, `/tv/` | TV pairing QR deep link (`tv_pairing_service.dart`), `apple-app-site-association`, `assetlinks.json` |
+| `/tv`, `/tv/` | TV pairing QR deep link (`tv_pairing_service.dart`), `apple-app-site-association`, `assetlinks.json`; also shown on TVs to be typed (`tvInboxSite` in `tv_inbox_service.dart`) |
+| `/send`, `/send/` | QR of "Add playlist" on a TV (`tv_inbox_service.dart`), Android App Link |
 | `/get` | Share-link fallback, baked into the app's localized strings (28 languages) |
 | `/demo.m3u`, `/demo/**` | Submitted to Apple/Google review; referenced by `demo.m3u` itself |
 | `/.well-known/*` | iOS Universal Links and Android App Links verification |
@@ -62,6 +65,24 @@ store listing; nothing in this repo will fail loudly.
 The app-side list of these dependencies lives in the app repo at `docs/site/README.md`; update
 both when a page moves.
 
+## `send/`: a playlist from the phone to the TV
+
+The QR of "Add playlist" on a TV opens `/send#<code><fingerprint of the TV's key>`. The page finds
+that TV in Firestore (`tv_inbox/<code>`, over REST, no SDK and no session), locks what is typed with
+the TV's key and leaves it there; the TV takes it and deletes the document. The rules
+(`firestore.rules` in the app's repository) are the whole backend.
+
+- **Someone's account is typed here.** Nothing from other servers (fonts and analytics included), no
+  inline script or style, and nothing but Firestore to talk to: the Content-Security-Policy of
+  `/send/**` in `firebase.json` enforces it. The part after `#` never reaches a server.
+- The lock and the format are shared with the app (`sealed_message.dart`, `sent_playlist.dart`,
+  `tv_code.dart`): installed TVs only understand that one, so a change there has to keep reading
+  what this page sends, and this page is what every TV out there gets, whatever its version.
+- `strings.js` is generated from the app's translations, in its 28 languages. In the app's
+  repository: `python3 scripts/export_send_page_l10n.py <path to this one>`.
+- To try it: `./tool/firebase_emulators.sh` in the app's repository, then `python3 -m http.server
+  5055` here and `http://localhost:5055/send/`. On `localhost` the page talks to the emulator.
+
 ## Conventions
 
 - **Root-absolute links only** (`/assets/css/styles.css`, `/es/faq.html`, `/#pricing`). Pages live
@@ -69,7 +90,7 @@ both when a page moves.
 - Shared CSS/JS go in `assets/css` and `assets/js`; do not add another inline copy of the navbar
   script to a new page — load `/assets/js/site.js` with `defer`.
 - Every indexable page has an `es/` twin; keep the `hreflang` alternates in both pages and in
-  `sitemap.xml` in sync. `tv/`, `get/`, the sign-in landings and `404.html` are `noindex`.
+  `sitemap.xml` in sync. `tv/`, `send/`, `get/`, the sign-in landings and `404.html` are `noindex`.
 - Buttons inside `.legal-content` need the `.legal-content .btn-primary/.btn-secondary` rules in
   `styles.css`; without them the generic `.legal-content a` rule repaints them unreadable.
 - Keep individual files under GitHub's 100 MB limit (the demo videos are the only large assets).
