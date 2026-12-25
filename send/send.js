@@ -1,4 +1,5 @@
-// Sends a playlist to a TV that shows a code, from a phone without the app.
+// Sends a playlist to the TV whose QR was scanned, from a phone without the
+// app.
 //
 // The other two sides are in the app's repository: TvInboxService (the TV, and
 // the phone with the app) and the `tv_inbox` rules in firestore.rules. The
@@ -15,9 +16,9 @@
       : 'https://firestore.googleapis.com') +
     '/v1/projects/nipa-player/databases/(default)/documents/tv_inbox/';
 
-  // The alphabet of TvCode: no vowels, and nothing that looks like a digit.
-  const CODE = /^[BCDFGHJKLMNPQRSTVWXZ]{8}$/;
-  const LINK = /^#([BCDFGHJKLMNPQRSTVWXZ]{8})([A-Za-z0-9_-]{22})$/;
+  // What the QR says: the fingerprint of the TV's key, which is also where its
+  // inbox is (TvInboxLink).
+  const LINK = /^#([A-Za-z0-9_-]{22})$/;
 
   const $ = (id) => document.getElementById(id);
 
@@ -55,13 +56,14 @@
   const ICONS = {
     good: 'M4 12.5l5.5 5.5L20 7',
     bad: 'M12 3l10 18H2zM12 10v5M12 18v.01',
+    tv: 'M3 5h18v12H3zM8 21h8',
   };
 
-  function end({ title, body = '', good = false, action, onAction }) {
-    $('end-icon').setAttribute('d', good ? ICONS.good : ICONS.bad);
+  function end({ title, body = '', icon = 'bad', action, onAction }) {
+    $('end-icon').setAttribute('d', ICONS[icon]);
     $('end-title').textContent = title;
     $('end-body').textContent = body;
-    document.querySelector('.ending').classList.toggle('good', good);
+    document.querySelector('.ending').classList.toggle('good', icon === 'good');
     $('end-action').hidden = !action;
     $('end-action').textContent = action || '';
     $('end-action').onclick = onAction || null;
@@ -70,7 +72,7 @@
 
   function setProblem(field, problem) {
     $(`${field}-problem`).textContent = problem || '';
-    const input = $(field === 'code' ? 'code-input' : field);
+    const input = $(field);
     if (problem) input.setAttribute('aria-invalid', 'true');
     else input.removeAttribute('aria-invalid');
   }
@@ -80,7 +82,6 @@
   /** Why something didn't work; the values of TvInboxFailure. */
   class Failure extends Error {}
   const NOT_FOUND = 'notFound';
-  const REJECTED = 'rejected';
   const NETWORK = 'network';
 
   async function request(path, options) {
@@ -95,8 +96,8 @@
     } catch {
       throw new Failure(NETWORK);
     }
-    // The rules don't say why; here it is always that the code is no longer
-    // good.
+    // The rules don't say why; here it is always that the TV isn't waiting any
+    // more.
     if (response.status === 404 || response.status === 403) {
       throw new Failure(NOT_FOUND);
     }
@@ -104,15 +105,17 @@
     return response.json();
   }
 
-  /** The TV behind a code. With a fingerprint, that one and no other. */
-  async function find(code, fingerprint) {
-    const { fields = {} } = await request(code);
-    if (fields.status?.stringValue !== 'waiting') throw new Failure(NOT_FOUND);
+  /** The TV behind a QR: that one and no other, whatever Firestore says. */
+  async function find(id) {
+    const { fields = {} } = await request(id);
     const publicKey = decode(fields.publicKey?.stringValue ?? '');
-    if (fingerprint && fingerprint !== (await fingerprintOf(publicKey))) {
-      throw new Failure(REJECTED);
+    if (
+      fields.status?.stringValue !== 'waiting' ||
+      (await fingerprintOf(publicKey)) !== id
+    ) {
+      throw new Failure(NOT_FOUND);
     }
-    return { code, publicKey, name: fields.deviceName?.stringValue || 'TV' };
+    return { id, publicKey, name: fields.deviceName?.stringValue || 'TV' };
   }
 
   async function send(playlist, tv) {
@@ -120,11 +123,11 @@
     try {
       message = await seal(JSON.stringify(playlist), tv);
     } catch {
-      // What the TV gave isn't a key.
-      throw new Failure(REJECTED);
+      // What the TV gave isn't a key: no TV of ours.
+      throw new Failure(NOT_FOUND);
     }
     await request(
-      `${tv.code}?updateMask.fieldPaths=status` +
+      `${tv.id}?updateMask.fieldPaths=status` +
         '&updateMask.fieldPaths=message&currentDocument.exists=true',
       {
         method: 'PATCH',
@@ -147,7 +150,7 @@
     for (let i = 0; i < 8; i++) {
       await new Promise((resolve) => setTimeout(resolve, 1500));
       try {
-        const response = await fetch(DOCUMENTS + tv.code, {
+        const response = await fetch(DOCUMENTS + tv.id, {
           cache: 'no-store',
           credentials: 'omit',
         });
@@ -218,7 +221,7 @@
     );
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const locked = await crypto.subtle.encrypt(
-      { name: 'AES-GCM', iv, additionalData: utf8.encode(tv.code) },
+      { name: 'AES-GCM', iv, additionalData: utf8.encode(tv.id) },
       key,
       utf8.encode(message),
     );
@@ -336,55 +339,31 @@
 
   let tv = null;
 
-  function askForCode(problem) {
-    show('code');
-    setProblem('code', problem);
-    $('code-input').focus();
-  }
+  const isNetwork = (failure) =>
+    !(failure instanceof Failure) || failure.message === NETWORK;
 
-  const askAgain = () => askForCode();
+  const scanAgain = (title) => end({ title, body: text.scan });
 
-  function onFailure(failure, retry) {
-    const reason = failure instanceof Failure ? failure.message : NETWORK;
-    end({
-      title: {
-        [NOT_FOUND]: text.codeGone,
-        [REJECTED]: text.otherTv,
-        [NETWORK]: text.offline,
-      }[reason],
-      action: reason === NETWORK ? text.retry : text.enterCode,
-      onAction: reason === NETWORK ? retry : askAgain,
-    });
-  }
-
-  async function open(code, fingerprint) {
+  async function open(id) {
     show('loading');
     try {
-      tv = await find(code, fingerprint);
+      tv = await find(id);
     } catch (failure) {
-      onFailure(failure, () => open(code, fingerprint));
+      if (isNetwork(failure)) {
+        end({
+          title: text.offline,
+          action: text.retry,
+          onAction: () => open(id),
+        });
+      } else {
+        scanAgain(text.expired);
+      }
       return;
     }
     $('tv-name').textContent = tv.name;
-    // The code reads left to right inside any language.
-    $('tv-code').textContent = text.tvCode.replace(
-      '{code}',
-      `\u2066${code.slice(0, 4)}-${code.slice(4)}\u2069`,
-    );
     onAddress();
     show('playlist');
   }
-
-  $('code').addEventListener('submit', (event) => {
-    event.preventDefault();
-    const code = $('code-input').value.toUpperCase().replace(/[^A-Z]/g, '');
-    if (!CODE.test(code)) {
-      setProblem('code', text.badCode);
-      return;
-    }
-    setProblem('code', '');
-    open(code);
-  });
 
   $('address').addEventListener('input', onAddress);
   for (const field of ['address', 'username', 'password']) {
@@ -404,21 +383,16 @@
     try {
       await send(playlist, tv);
       if (await wasPickedUp(tv)) {
-        end({ title: text.done, body: text.doneBody, good: true });
+        end({ title: text.done, body: text.doneBody, icon: 'good' });
       } else {
-        end({
-          title: text.noAnswer,
-          body: text.noAnswerBody,
-          action: text.enterCode,
-          onAction: askAgain,
-        });
+        scanAgain(text.noAnswer);
       }
     } catch (failure) {
-      if (failure instanceof Failure && failure.message !== NETWORK) {
-        onFailure(failure);
-      } else {
+      if (isNetwork(failure)) {
         // What was typed stays, to send it again.
         $('send-problem').textContent = text.offline;
+      } else {
+        scanAgain(text.expired);
       }
     } finally {
       button.disabled = false;
@@ -430,6 +404,7 @@
   window.addEventListener('hashchange', () => location.reload());
 
   const scanned = LINK.exec(location.hash);
-  if (scanned) open(scanned[1], scanned[2]);
-  else askForCode();
+  if (scanned) open(scanned[1]);
+  // Came by typing the address, or from half a link.
+  else end({ title: text.title, body: text.scan, icon: 'tv' });
 })();

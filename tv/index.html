@@ -8,14 +8,6 @@
   <meta name="description" content="Finish signing in on your TV with the NiPa Player app on your phone.">
   <meta name="robots" content="noindex, follow">
 
-  <script>
-    // The TV's sign-in QR always brings its code. Without one, it is someone
-    // who typed the address a TV shows to be sent a playlist.
-    if (!new URLSearchParams(location.search).has('code')) {
-      location.replace('/send/');
-    }
-  </script>
-
   <!-- Open Graph -->
   <meta property="og:title" content="NiPa Player — Connect your TV">
   <meta property="og:description" content="Open NiPa Player on your phone to finish signing in on your TV.">

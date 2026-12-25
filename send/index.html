@@ -31,21 +31,6 @@
       <div class="spinner"></div>
     </div>
 
-    <!-- Came by typing the address, not by scanning. -->
-    <form id="code" class="page" hidden novalidate>
-      <h1 data-text="title"></h1>
-      <div class="field">
-        <label for="code-input" data-text="enterCode"></label>
-        <input id="code-input" class="code" type="text" dir="ltr" placeholder="BCDF-GHJK" maxlength="16"
-          autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next"
-          aria-describedby="code-problem">
-        <p id="code-problem" class="problem" role="alert"></p>
-      </div>
-      <div class="bottom">
-        <button type="submit" data-text="next"></button>
-      </div>
-    </form>
-
     <form id="playlist" class="page" hidden novalidate>
       <h1 data-text="title"></h1>
       <div class="tv">
@@ -54,7 +39,7 @@
         </svg>
         <div>
           <strong id="tv-name"></strong>
-          <span id="tv-code"></span>
+          <span data-text="onlyYours"></span>
         </div>
       </div>
 
